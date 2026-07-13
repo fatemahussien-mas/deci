@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Tech & Gear Shop</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        body {
+            background: #0f172a;
+            color: #f8fafc;
+        }
+        header {
+            background: #1e293b;
+            border-bottom: 1px solid #334155;
+        }
+        .dashboard-container {
+            max-width: 1200px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .stat-card {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+        .stat-card::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: #3b82f6;
+        }
+        .stat-card.revenue::after { background: #10b981; }
+        .stat-card.pending::after { background: #f59e0b; }
+        .stat-card.delivered::after { background: #8b5cf6; }
+
+        .stat-label {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #94a3b8;
+            margin-bottom: 5px;
+        }
+        .stat-value {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: #f1f5f9;
+        }
+        
+        .section-card {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            padding: 25px;
+            margin-bottom: 30px;
+        }
+        .section-title {
+            font-size: 1.25rem;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            color: #f1f5f9;
+            border-bottom: 1px solid #334155;
+            padding-bottom: 10px;
+        }
+
+        .orders-table-wrapper {
+            overflow-x: auto;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 0.95rem;
+        }
+        th, td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #334155;
+        }
+        th {
+            background: #0f172a;
+            color: #94a3b8;
+            font-weight: 600;
+        }
+        tr:hover {
+            background: rgba(51, 65, 85, 0.3);
+        }
+        .status-badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        .status-Pending { background: rgba(245, 158, 11, 0.2); color: #f59e0b; }
+        .status-Confirmed { background: rgba(59, 130, 246, 0.2); color: #3b82f6; }
+        .status-Shipped { background: rgba(139, 92, 246, 0.2); color: #8b5cf6; }
+        .status-Delivered { background: rgba(16, 185, 129, 0.2); color: #10b981; }
+
+        .action-select {
+            background: #0f172a;
+            color: #f1f5f9;
+            border: 1px solid #334155;
+            padding: 6px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            outline: none;
+        }
+        .action-select:focus {
+            border-color: #3b82f6;
+        }
+
+        .details-btn {
+            background: #334155;
+            color: #f1f5f9;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .details-btn:hover {
+            background: #475569;
+        }
+
+        /* Order Details Modal */
+        .order-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            justify-content: center;
+            align-items: center;
+            z-index: 300;
+        }
+        .order-modal-content {
+            background: #1e293b;
+            border: 1px solid #334155;
+            color: #f1f5f9;
+            padding: 25px;
+            border-radius: 8px;
+            width: 95%;
+            max-width: 600px;
+            max-height: 90vh;
+            overflow-y: auto;
+            position: relative;
+        }
+        .close-btn {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            font-size: 24px;
+            cursor: pointer;
+            color: #94a3b8;
+        }
+        .close-btn:hover {
+            color: #f1f5f9;
+        }
+        .detail-row {
+            margin-bottom: 12px;
+            border-bottom: 1px solid #334155;
+            padding-bottom: 8px;
+        }
+        .detail-label {
+            font-weight: 600;
+            color: #94a3b8;
+            font-size: 0.85rem;
+        }
+        .detail-value {
+            font-size: 1rem;
+            margin-top: 2px;
+        }
+        .items-list {
+            margin-top: 15px;
+        }
+        .item-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px dashed #334155;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Admin Dashboard</h1>
+        <div class="nav-links">
+            <a href="index.html" class="nav-btn">Back to Shop</a>
+            <button id="logout-btn" class="nav-btn" onclick="logoutAdmin()">Logout</button>
+        </div>
+    </header>
+
+    <div class="dashboard-container">
+        <!-- Stats Section -->
+        <div class="stats-grid">
+            <div class="stat-card revenue">
+                <div class="stat-label">Total Revenue</div>
+                <div id="stat-revenue" class="stat-value">$0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Total Orders</div>
+                <div id="stat-orders" class="stat-value">0</div>
+            </div>
+            <div class="stat-card pending">
+                <div class="stat-label">Pending Orders</div>
+                <div id="stat-pending" class="stat-value">0</div>
+            </div>
+            <div class="stat-card delivered">
+                <div class="stat-label">Delivered Orders</div>
+                <div id="stat-delivered" class="stat-value">0</div>
+            </div>
+        </div>
+
+        <!-- Orders Section -->
+        <div class="section-card">
+            <div class="section-title">
+                <span>Recent Customer Orders</span>
+                <button class="nav-btn" onclick="fetchDashboardData()" style="padding: 6px 12px; font-size: 0.85rem;">🔄 Refresh</button>
+            </div>
+            <div class="orders-table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Order ID</th>
+                            <th>Date</th>
+                            <th>Customer</th>
+                            <th>Items</th>
+                            <th>Total</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="orders-list">
+                        <tr>
+                            <td colspan="7" style="text-align: center; color: #94a3b8;">Loading orders...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Catalog Management Section -->
+        <div class="section-card" style="margin-top: 30px;">
+            <div class="section-title">
+                <span>Catalog Management (Products)</span>
+                <button class="nav-btn" onclick="showAddProductModal()" style="padding: 6px 12px; font-size: 0.85rem; background: #10b981; border-color: #10b981;">➕ Add Product</button>
+            </div>
+            <div class="orders-table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th style="width: 80px;">Image</th>
+                            <th>Name</th>
+                            <th>Category</th>
+                            <th>Price</th>
+                            <th>Description</th>
+                            <th style="width: 160px;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="admin-products-list">
+                        <tr>
+                            <td colspan="6" style="text-align: center; color: #94a3b8;">Loading catalog...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Order Details Modal -->
+    <div id="details-modal" class="order-modal">
+        <div class="order-modal-content">
+            <span class="close-btn" onclick="closeDetailsModal()">&times;</span>
+            <h2 style="margin-bottom: 20px; border-bottom: 2px solid #3b82f6; padding-bottom: 8px;">Order Details</h2>
+            <div id="details-content">
+                <!-- Dynamically populated -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Add/Edit Product Modal -->
+    <div id="product-modal" class="order-modal">
+        <div class="order-modal-content" style="max-width: 450px;">
+            <span class="close-btn" onclick="toggleProductModal()">&times;</span>
+            <h2 id="product-modal-title" style="margin-bottom: 20px; border-bottom: 2px solid #10b981; padding-bottom: 8px;">➕ Add New Product</h2>
+            <form id="add-product-form" onsubmit="submitProductForm(event)">
+                <div style="margin-top: 15px; margin-bottom: 12px;">
+                    <label style="display:block; margin-bottom:5px; color:#94a3b8; font-size:0.85rem;">Product Name</label>
+                    <input type="text" id="prod-name" placeholder="e.g. Mechanical Keyboard" required style="width:100%; padding:10px; background:#0f172a; border:1px solid #334155; border-radius:4px; color:#f1f5f9;">
+                </div>
+                <div style="margin-bottom: 12px; display:flex; gap:10px;">
+                    <div style="flex:1;">
+                        <label style="display:block; margin-bottom:5px; color:#94a3b8; font-size:0.85rem;">Price ($)</label>
+                        <input type="number" id="prod-price" placeholder="e.g. 99" min="0" required style="width:100%; padding:10px; background:#0f172a; border:1px solid #334155; border-radius:4px; color:#f1f5f9;">
+                    </div>
+                    <div style="flex:1;">
+                        <label style="display:block; margin-bottom:5px; color:#94a3b8; font-size:0.85rem;">Category</label>
+                        <input type="text" id="prod-category" placeholder="e.g. Electronics" required style="width:100%; padding:10px; background:#0f172a; border:1px solid #334155; border-radius:4px; color:#f1f5f9;">
+                    </div>
+                </div>
+                <div style="margin-bottom: 12px;">
+                    <label style="display:block; margin-bottom:5px; color:#94a3b8; font-size:0.85rem;">Image URL</label>
+                    <input type="url" id="prod-image" placeholder="https://images.unsplash.com/... or leave blank" style="width:100%; padding:10px; background:#0f172a; border:1px solid #334155; border-radius:4px; color:#f1f5f9;">
+                </div>
+                <div style="margin-bottom: 15px;">
+                    <label style="display:block; margin-bottom:5px; color:#94a3b8; font-size:0.85rem;">Description</label>
+                    <textarea id="prod-desc" rows="3" placeholder="Describe the product..." required style="width:100%; padding:10px; background:#0f172a; border:1px solid #334155; border-radius:4px; color:#f1f5f9; font-family:sans-serif; resize:vertical;"></textarea>
+                </div>
+                <div id="product-error" style="color: #e94560; margin-bottom: 15px; font-weight: bold; display: none;"></div>
+                <div id="product-success" style="color: #10b981; margin-bottom: 15px; font-weight: bold; display: none;">Product saved successfully!</div>
+                <button type="submit" id="product-submit-btn" class="primary-btn" style="width: 100%; background:#10b981;">Create Product</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Check authentication on load
+        async function checkAdminAuth() {
+            try {
+                const res = await fetch('/api/auth/me');
+                if (res.ok) {
+                    const data = await res.json();
+                    if (!data || data.role !== 'admin') {
+                        alert('Unauthorized. Admin access only.');
+                        window.location.href = 'index.html';
+                        return;
+                    }
+                    document.getElementById('logout-btn').innerText = `Logout (${data.username})`;
+                    fetchDashboardData();
+                } else {
+                    window.location.href = 'index.html';
+                }
+            } catch (e) {
+                console.error(e);
+                window.location.href = 'index.html';
+            }
+        }
+
+        async function logoutAdmin() {
+            const res = await fetch('/api/auth/logout', { method: 'POST' });
+            if (res.ok) {
+                window.location.href = 'index.html';
+            }
+        }
+
+        async function fetchDashboardData() {
+            try {
+                // Fetch stats
+                const statsRes = await fetch('/api/admin/stats');
+                if (statsRes.ok) {
+                    const stats = await statsRes.json();
+                    document.getElementById('stat-revenue').innerText = `$${stats.totalRevenue}`;
+                    document.getElementById('stat-orders').innerText = stats.totalOrders;
+                    document.getElementById('stat-pending').innerText = stats.pendingOrders;
+                    document.getElementById('stat-delivered').innerText = stats.deliveredOrders;
+                }
+
+                // Fetch orders
+                const ordersRes = await fetch('/api/admin/orders');
+                if (ordersRes.ok) {
+                    const orders = await ordersRes.json();
+                    const tbody = document.getElementById('orders-list');
+                    if (orders.length === 0) {
+                        tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; color: #94a3b8;">No orders found.</td></tr>`;
+                    } else {
+                        tbody.innerHTML = orders.map(order => {
+                            const date = new Date(order.createdAt).toLocaleDateString('en-US', {
+                                month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+                            });
+                            const itemsCount = order.items.reduce((sum, item) => sum + item.quantity, 0);
+                            return `
+                                <tr>
+                                    <td><code>${order._id.substring(18)}</code></td>
+                                    <td>${date}</td>
+                                    <td>
+                                        <strong>${order.customer.fullName}</strong><br>
+                                        <span style="font-size:0.8rem; color:#94a3b8;">${order.customer.phone}</span>
+                                    </td>
+                                    <td>${itemsCount} items</td>
+                                    <td><strong>$${order.totalAmount}</strong></td>
+                                    <td>
+                                        <span class="status-badge status-${order.status}">${order.status}</span>
+                                    </td>
+                                    <td>
+                                        <select class="action-select" onchange="updateStatus('${order._id}', this.value)">
+                                            <option value="Pending" ${order.status === 'Pending' ? 'selected' : ''}>Pending</option>
+                                            <option value="Confirmed" ${order.status === 'Confirmed' ? 'selected' : ''}>Confirmed</option>
+                                            <option value="Shipped" ${order.status === 'Shipped' ? 'selected' : ''}>Shipped</option>
+                                            <option value="Delivered" ${order.status === 'Delivered' ? 'selected' : ''}>Delivered</option>
+                                        </select>
+                                        <button class="details-btn" onclick="showDetails('${JSON.stringify(order).replace(/"/g, '&quot;')}')" style="margin-left: 8px;">View</button>
+                                    </td>
+                                </tr>
+                            `;
+                        }).join('');
+                    }
+                }
+
+                // Fetch Products
+                fetchProducts();
+            } catch (e) {
+                console.error('Error fetching dashboard data:', e);
+            }
+        }
+
+        async function updateStatus(orderId, newStatus) {
+            try {
+                const res = await fetch(`/api/admin/orders/${orderId}/status`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ status: newStatus })
+                });
+
+                if (res.ok) {
+                    fetchDashboardData();
+                } else {
+                    const data = await res.json();
+                    alert(data.message || 'Failed to update order status');
+                }
+            } catch (e) {
+                console.error(e);
+                alert('Network error updating status');
+            }
+        }
+
+        function showDetails(orderString) {
+            const order = JSON.parse(orderString);
+            const contentDiv = document.getElementById('details-content');
+            
+            const itemsHtml = order.items.map(item => `
+                <div class="item-row">
+                    <span>${item.name} <strong>x${item.quantity}</strong></span>
+                    <span>$${item.price * item.quantity}</span>
+                </div>
+            `).join('');
+
+            const date = new Date(order.createdAt).toLocaleString();
+
+            contentDiv.innerHTML = `
+                <div class="detail-row">
+                    <div class="detail-label">Order Reference ID</div>
+                    <div class="detail-value"><code>${order._id}</code></div>
+                </div>
+                <div class="detail-row" style="display: flex; justify-content: space-between;">
+                    <div>
+                        <div class="detail-label">Order Date</div>
+                        <div class="detail-value">${date}</div>
+                    </div>
+                    <div>
+                        <div class="detail-label">Order Status</div>
+                        <div class="detail-value">
+                            <span class="status-badge status-${order.status}">${order.status}</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Customer Info</div>
+                    <div class="detail-value">
+                        <strong>Name:</strong> ${order.customer.fullName}<br>
+                        <strong>Email:</strong> ${order.customer.email}<br>
+                        <strong>Phone:</strong> ${order.customer.phone}
+                    </div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Shipping Address</div>
+                    <div class="detail-value">
+                        ${order.shippingAddress.street}<br>
+                        ${order.shippingAddress.city}, ${order.shippingAddress.state} ${order.shippingAddress.zipCode}<br>
+                        ${order.shippingAddress.country}
+                    </div>
+                </div>
+                <div class="items-list">
+                    <div class="detail-label" style="margin-bottom: 8px;">Order Items</div>
+                    ${itemsHtml}
+                    <div style="display:flex; justify-content:space-between; margin-top:15px; font-weight:bold; font-size:1.1rem; border-top: 1px solid #334155; padding-top: 10px;">
+                        <span>Total Paid</span>
+                        <span style="color: #10b981;">$${order.totalAmount}</span>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('details-modal').style.display = 'flex';
+        }
+
+        function closeDetailsModal() {
+            document.getElementById('details-modal').style.display = 'none';
+        }
+
+        let currentEditProductId = null;
+
+        function toggleProductModal() {
+            const modal = document.getElementById('product-modal');
+            const errorDiv = document.getElementById('product-error');
+            const successDiv = document.getElementById('product-success');
+            
+            if (modal.style.display === 'flex') {
+                modal.style.display = 'none';
+                errorDiv.style.display = 'none';
+                successDiv.style.display = 'none';
+                document.getElementById('add-product-form').reset();
+                currentEditProductId = null;
+            } else {
+                modal.style.display = 'flex';
+            }
+        }
+
+        function showAddProductModal() {
+            currentEditProductId = null;
+            document.getElementById('product-modal-title').innerText = "➕ Add New Product";
+            document.getElementById('product-submit-btn').innerText = "Create Product";
+            toggleProductModal();
+        }
+
+        function showEditProductModal(productString) {
+            const product = JSON.parse(productString);
+            currentEditProductId = product._id;
+            
+            document.getElementById('product-modal-title').innerText = "✏️ Edit Product";
+            document.getElementById('product-submit-btn').innerText = "Save Changes";
+            
+            document.getElementById('prod-name').value = product.name;
+            document.getElementById('prod-price').value = product.price;
+            document.getElementById('prod-category').value = product.category || '';
+            document.getElementById('prod-image').value = product.image || '';
+            document.getElementById('prod-desc').value = product.description || '';
+            
+            toggleProductModal();
+        }
+
+        async function submitProductForm(event) {
+            event.preventDefault();
+            
+            const name = document.getElementById('prod-name').value;
+            const price = document.getElementById('prod-price').value;
+            const category = document.getElementById('prod-category').value;
+            const image = document.getElementById('prod-image').value;
+            const description = document.getElementById('prod-desc').value;
+            
+            const errorDiv = document.getElementById('product-error');
+            const successDiv = document.getElementById('product-success');
+            errorDiv.style.display = 'none';
+            successDiv.style.display = 'none';
+            
+            const url = currentEditProductId 
+                ? `/api/admin/products/${currentEditProductId}` 
+                : '/api/admin/products';
+            const method = currentEditProductId ? 'PUT' : 'POST';
+            
+            try {
+                const res = await fetch(url, {
+                    method: method,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, price, category, image, description })
+                });
+                
+                const data = await res.json();
+                if (res.ok) {
+                    successDiv.style.display = 'block';
+                    document.getElementById('add-product-form').reset();
+                    setTimeout(() => {
+                        toggleProductModal();
+                        fetchDashboardData();
+                    }, 1000);
+                } else {
+                    errorDiv.innerText = data.message || 'Failed to save product';
+                    errorDiv.style.display = 'block';
+                }
+            } catch (e) {
+                errorDiv.innerText = 'Server error. Please try again.';
+                errorDiv.style.display = 'block';
+            }
+        }
+
+        async function fetchProducts() {
+            try {
+                const res = await fetch('/api/products');
+                const products = await res.json();
+                const tbody = document.getElementById('admin-products-list');
+                
+                if (!res.ok || products.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: #94a3b8;">No products found.</td></tr>`;
+                    return;
+                }
+                
+                tbody.innerHTML = products.map(prod => {
+                    const imgUrl = prod.image || 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=500';
+                    return `
+                        <tr>
+                            <td><img src="${imgUrl}" alt="${prod.name}" style="width: 50px; height: 50px; object-fit: cover; border-radius: 4px;"></td>
+                            <td><strong>${prod.name}</strong></td>
+                            <td><span style="color: #94a3b8;">${prod.category || 'General'}</span></td>
+                            <td><strong>$${prod.price}</strong></td>
+                            <td style="max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${prod.description || ''}</td>
+                            <td>
+                                <button class="details-btn" onclick="showEditProductModal('${JSON.stringify(prod).replace(/'/g, "\\'").replace(/"/g, '&quot;')}')" style="background: #3b82f6;">Edit</button>
+                                <button class="details-btn" onclick="deleteProduct('${prod._id}')" style="background: #ef4444; margin-left: 8px;">Delete</button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            } catch (e) {
+                console.error('Error fetching products:', e);
+            }
+        }
+
+        async function deleteProduct(productId) {
+            if (!confirm("Are you sure you want to delete this product? This will also affect existing shopping carts.")) {
+                return;
+            }
+            
+            try {
+                const res = await fetch(`/api/admin/products/${productId}`, {
+                    method: 'DELETE'
+                });
+                
+                if (res.ok) {
+                    fetchDashboardData();
+                } else {
+                    const data = await res.json();
+                    alert(data.message || 'Failed to delete product');
+                }
+            } catch (e) {
+                console.error(e);
+                alert('Network error deleting product');
+            }
+        }
+
+        // Initialize admin panel
+        checkAdminAuth();
+    </script>
+</body>
+</html>
